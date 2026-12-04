@@ -240,14 +240,17 @@ function quoteBody(no: string, cust: { name: string; phone: string; city: string
   .qt .tot td.m{color:#B5333B;text-align:left}
   .qt .notes{width:204mm;font-size:10.5px;margin:4mm auto 0;line-height:1.8;color:#181818}
   .qt .notes b{color:#181818;text-decoration:underline}
-  .qt .ft{width:208mm;border-collapse:collapse;table-layout:fixed;margin:5mm auto 0;border-top:1px solid #303030;font-size:8px;color:#181818;direction:ltr}
-  .qt .ft td{padding:1mm 1.5mm 0;vertical-align:middle;text-align:center}
+  .qt .ft{width:208mm;border-collapse:collapse;table-layout:fixed;margin:5mm auto 0;border-top:1px solid currentColor;font-size:9px;direction:rtl;break-inside:avoid}
+  .qt .ft td{padding:1.5mm 2mm;vertical-align:top;text-align:right;line-height:1.7}
   .qt .ft .qr{width:20mm;padding:0 1mm}
   .qt .ft img{width:17mm;height:auto;display:block}
-  .qt .ft .contact{width:58mm;text-align:left;font-weight:700;line-height:1.5}
-  .qt .ft .printed{width:39mm;direction:rtl;font-weight:700;white-space:nowrap}
-  .qt .ft .page{width:18mm;white-space:nowrap;direction:ltr}
-  .qt .ft .timestamp{direction:rtl;font-weight:700;white-space:nowrap;text-align:right}`;
+  .qt .ft .contact{font-weight:700}
+  .qt .ft .ft-title{display:block;font-size:10px;font-weight:800;margin-bottom:.5mm}
+  .qt .ft a{color:inherit;text-decoration:none}
+  .qt .ft .qr{vertical-align:middle}
+  .qt .ft .meta{border-top:1px solid currentColor;padding:.5mm 2mm;font-size:8px;text-align:center}
+  .qt .ft .meta-row{display:flex;align-items:center;justify-content:space-between;gap:2mm}
+  .qt .ft .meta-row>span{white-space:nowrap}`;
   const html = `<div class="qt"><div class="head-card"><img class="hdr" src="${o}/quote-header.jpg"><div class="brand ar"><b>رافــــــــال</b>&nbsp;للتجارة والطاقة المتجددة</div><div class="brand en"><b>Rafal</b>&nbsp;Trading &amp; Renewable Energy</div></div>
   <table class="info"><colgroup><col style="width:43%"><col style="width:31%"><col style="width:26%"></colgroup><tbody>
   <tr><td class="cd">الأخــوة / ${esc(cust.name || "...........")}</td><td class="ml">عملة العرض :</td><td class="mv">${esc(CURS[CUR.c].name)}</td></tr>
@@ -258,7 +261,12 @@ function quoteBody(no: string, cust: { name: string; phone: string; city: string
   <thead><tr><th>م</th><th>اسم الصنف والمواصفات</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
   <tbody>${rows}<tr class="tot"><td colspan="5" class="lbl">الإجمالي</td><td class="m">${ltr(money(total))}</td></tr></tbody></table>
   <div class="notes"><b>ملاحظات:</b> ${noteList.map((n, i) => `${i + 1}. ${esc(n)}`).join("<br>")}</div></div>`;
-  const footer = `<table class="ft"><colgroup><col style="width:20mm"><col style="width:58mm"><col style="width:39mm"><col style="width:18mm"><col></colgroup><tr><td class="qr"><img src="${o}/quote-qr.jpg"></td><td class="contact"><span class="ltr">Rafal Trading &amp; Renewable Energy</span><br><span class="ltr">779222268</span><br><span class="ltr">rafalsolar.com</span></td><td class="printed">طبع بواسطة: رافال</td><td class="page"><span class="pages">1 / 1</span></td><td class="timestamp">تاريخ التقرير : ${ltr(stamp)}</td></tr></table>`;
+  const footer = `<table class="ft"><colgroup><col style="width:68mm"><col style="width:65mm"><col style="width:55mm"><col style="width:20mm"></colgroup><tbody><tr>
+  <td><b class="ft-title">فروع رافال</b>صنعاء: شعوب – أمام مدرسة الخنساء<br>عدن: شارع عبد القوي</td>
+  <td class="contact"><b class="ft-title">التواصل</b>موبايل / واتساب: <span class="ltr"><a href="https://wa.me/967779222268">779222268</a> – <a href="https://wa.me/967778222290">778222290</a></span><br>هاتف ثابت: <span class="ltr"><a href="tel:+9671222268">01-222268</a> – <a href="tel:+9671222290">01-222290</a></span></td>
+  <td><b class="ft-title">الموقع والبريد</b><a class="ltr" href="https://rafalsolar.com">rafalsolar.com</a><br><a class="ltr" href="mailto:rafalyemen@gmail.com">rafalyemen@gmail.com</a></td>
+  <td class="qr"><img src="${o}/quote-qr.jpg" alt="رمز QR"></td></tr>
+  <tr><td colspan="4" class="meta"><div class="meta-row"><span>طبع بواسطة: رافال</span><span>الصفحة: <span class="pages">1 / 1</span></span><span>تاريخ ووقت الطباعة: ${ltr(stamp)}</span></div></td></tr></tbody></table>`;
   return { css, html, footer };
 }
 
