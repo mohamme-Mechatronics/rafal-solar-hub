@@ -6,6 +6,7 @@ import { Search, FilePlus2, Save, Minus, Plus, Trash2, Check, Zap, Battery, Sun,
 import { listCatalog, listCustomers, saveQuote, listQuotes, sendAttachment, ensureCustomerByPhone, uploadQuotePdf, getKwhPrice, setKwhPrice } from "@/lib/crm.functions";
 import { offlineQuery } from "@/lib/offline-cache";
 import { BOT_PRESETS } from "@/lib/bot-presets";
+import { findQuotePageCut } from "@/lib/quote-page-cuts";
 
 type Row = Awaited<ReturnType<typeof listCatalog>>[number];
 type Line = { key: string; name: string; unit: string | null; price: number; qty: number; specs: string[]; auto?: boolean };
@@ -330,11 +331,8 @@ export async function quotePdfBase64(no: string, cust: { name: string; phone: st
   document.body.appendChild(frame);
   let H = 1100;
   let footerH = 90;
-  let cuts: number[] = [];
   let tableBox: { top: number; bottom: number; left: number; right: number } | null = null;
-  let totalBox: { top: number; bottom: number } | null = null;
   let edges: number[] = [];
-  let lineCuts: number[] = [];
   try {
     const doc = frame.contentDocument!;
     doc.open();
@@ -348,20 +346,13 @@ export async function quotePdfBase64(no: string, cust: { name: string; phone: st
     footerH = Math.ceil((doc.querySelector(".footer-only .ft") as HTMLElement).getBoundingClientRect().height) + 2;
     const tableRect = (doc.querySelector(".items") as HTMLElement).getBoundingClientRect();
     tableBox = { top: tableRect.top - qtRect.top, bottom: tableRect.bottom - qtRect.top, left: tableRect.left - qtRect.left, right: tableRect.right - qtRect.left };
-    const totalRect = (doc.querySelector(".tot") as HTMLElement).getBoundingClientRect();
-    totalBox = { top: totalRect.top - qtRect.top, bottom: totalRect.bottom - qtRect.top };
-    cuts = [...doc.querySelectorAll(".measure-main .qt tr, .measure-main .qt li, .measure-main .qt p, .measure-main .qt div")]
-      .filter((e) => !e.matches(".t"))
-      .map((e) => Math.floor(e.getBoundingClientRect().bottom - qtRect.top))
-      .filter((v) => v > 0)
-      .sort((x, y) => x - y);
-    lineCuts = [...doc.querySelectorAll(".measure-main .qt .sl")].map((e) => Math.floor(e.getBoundingClientRect().bottom - qtRect.top)).sort((x, y) => x - y);
     // Vertical table borders run through every row; ignore them when looking for blank bands.
     edges = [...new Set([...doc.querySelectorAll(".measure-main .items td, .measure-main .items th")].flatMap((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left - qtRect.left), Math.round(r.right - qtRect.left)]; }))];
   } finally { frame.remove(); }
 
   const canvas = await quoteRaster(css, html, W, H, scale);
-  const cx = canvas.getContext("2d")!;
+  const cx = canvas.getContext("2d");
+  if (!cx) throw new Error("تعذر قراءة صورة الفاتورة");
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   const mx = 0, my = 2, pw = 210;
@@ -369,29 +360,27 @@ export async function quotePdfBase64(no: string, cust: { name: string; phone: st
   const footerMm = footerH * scale / pxPerMm;
   const footerY = 297 - footerMm;
   const pagePx = Math.floor((footerY - my - 2) * pxPerMm);
-  const cutsPx = cuts.map((v) => v * scale);
   const table = tableBox ? { top: tableBox.top * scale, bottom: tableBox.bottom * scale, left: tableBox.left * scale, right: tableBox.right * scale } : null;
-  const totalRow = totalBox ? { top: totalBox.top * scale, bottom: totalBox.bottom * scale } : null;
   const slices: { y: number; h: number }[] = [];
   for (let y = 0; y < canvas.height - 2;) {
     let h = Math.min(pagePx, canvas.height - y);
-    if (totalRow && y < totalRow.top && y + h > totalRow.top && y + h < totalRow.bottom) {
-      // The total is one visual row: move it whole rather than leaving a grey sliver on the next page.
-      h = Math.floor(totalRow.top - y);
-    } else if (y + h < canvas.height) {
+    if (y + h < canvas.height) {
       // Cut only through a blank pixel band so no text or row is ever sliced.
-      const lo = Math.floor(y + pagePx * 0.5), band = cx.getImageData(0, lo, canvas.width, y + pagePx - lo).data;
+      const lo = Math.floor(y), limit = Math.floor(y + h);
+      const band = cx.getImageData(0, lo, canvas.width, limit - lo).data;
       const skip = new Uint8Array(canvas.width);
-      for (const e of edges) for (let x = Math.floor((e - 3) * scale); x <= Math.ceil((e + 3) * scale); x++) if (x >= 0 && x < canvas.width) skip[x] = 1;
-      const blank = (row: number) => { const o = row * canvas.width * 4; for (let x = 0; x < canvas.width; x++) { if (skip[x]) continue; const k = o + x * 4; if (band[k]! * 0.3 + band[k + 1]! * 0.59 + band[k + 2]! * 0.11 < 175) return false; } return true; };
-      const rows = y + pagePx - lo, need = 1;
-      const clean = (v: number) => { for (let d = -need; d <= need; d++) { const r = v - lo + d; if (r < 0 || r >= rows || !blank(r)) return false; } return true; };
-      let best = cutsPx.filter((v) => v > lo + need && v <= y + pagePx - need).reverse().find(clean);
-      if (!best) for (let v = y + pagePx - need - 1; v > lo + need; v--) if (clean(v)) { best = v; break; }
-      // Dense spec lines rarely leave a fully blank pixel row; a spec-line boundary is still a clean cut.
-      const line = lineCuts.map((v) => v * scale).filter((v) => v > lo && v <= y + pagePx - 2).pop();
-      if (line && (!best || line > best)) best = line;
-      if (best) h = best - y;
+      for (const e of edges) for (let x = Math.floor((e - 1) * scale); x <= Math.ceil((e + 1) * scale); x++) if (x >= 0 && x < canvas.width) skip[x] = 1;
+      const blank = (row: number) => {
+        const offset = (row - lo) * canvas.width * 4;
+        for (let x = 0; x < canvas.width; x++) {
+          if (skip[x]) continue;
+          const k = offset + x * 4;
+          const r = band[k] ?? 255, g = band[k + 1] ?? 255, b = band[k + 2] ?? 255;
+          if (r * 0.3 + g * 0.59 + b * 0.11 < 220) return false;
+        }
+        return true;
+      };
+      h = findQuotePageCut(y, limit, blank) - y;
     }
     slices.push({ y, h });
     y += h;
