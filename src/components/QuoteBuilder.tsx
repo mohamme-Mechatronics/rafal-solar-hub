@@ -240,15 +240,15 @@ function quoteBody(no: string, cust: { name: string; phone: string; city: string
   .qt .tot td.m{color:#B5333B;text-align:left}
   .qt .notes{width:204mm;font-size:10.5px;margin:4mm auto 0;line-height:1.8;color:#181818}
   .qt .notes b{color:#181818;text-decoration:underline}
-  .qt .ft{width:208mm;border-collapse:collapse;table-layout:fixed;margin:5mm auto 0;border-top:1px solid currentColor;font-size:9px;direction:rtl;break-inside:avoid}
-  .qt .ft td{padding:1.5mm 2mm;vertical-align:top;text-align:right;line-height:1.7}
-  .qt .ft .qr{width:20mm;padding:0 1mm}
-  .qt .ft img{width:17mm;height:auto;display:block}
+  .qt .ft{width:208mm;border-collapse:collapse;table-layout:fixed;margin:3mm auto 0;border-top:1px solid currentColor;font-size:8px;direction:rtl;break-inside:avoid}
+  .qt .ft td{padding:.9mm 1.5mm;vertical-align:top;text-align:right;line-height:1.45}
+  .qt .ft .qr{width:14mm;padding:0 1mm}
+  .qt .ft img{width:12mm;height:auto;display:block}
   .qt .ft .contact{font-weight:700}
-  .qt .ft .ft-title{display:block;font-size:10px;font-weight:800;margin-bottom:.5mm}
+  .qt .ft .ft-title{display:block;font-size:8.5px;font-weight:800;margin-bottom:.3mm}
   .qt .ft a{color:inherit;text-decoration:none}
   .qt .ft .qr{vertical-align:middle}
-  .qt .ft .meta{border-top:1px solid currentColor;padding:.5mm 2mm;font-size:8px;text-align:center}
+  .qt .ft .meta{border-top:1px solid currentColor;padding:.4mm 1.5mm;font-size:7px;text-align:center}
   .qt .ft .meta-row{display:flex;align-items:center;justify-content:space-between;gap:2mm}
   .qt .ft .meta-row>span{white-space:nowrap}`;
   const html = `<div class="qt"><div class="head-card"><img class="hdr" src="${o}/quote-header.jpg"><div class="brand ar"><b>رافــــــــال</b>&nbsp;للتجارة والطاقة المتجددة</div><div class="brand en"><b>Rafal</b>&nbsp;Trading &amp; Renewable Energy</div></div>
@@ -261,7 +261,7 @@ function quoteBody(no: string, cust: { name: string; phone: string; city: string
   <thead><tr><th>م</th><th>اسم الصنف والمواصفات</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
   <tbody>${rows}<tr class="tot"><td colspan="5" class="lbl">الإجمالي</td><td class="m">${ltr(money(total))}</td></tr></tbody></table>
   <div class="notes"><b>ملاحظات:</b> ${noteList.map((n, i) => `${i + 1}. ${esc(n)}`).join("<br>")}</div></div>`;
-  const footer = `<table class="ft"><colgroup><col style="width:68mm"><col style="width:65mm"><col style="width:55mm"><col style="width:20mm"></colgroup><tbody><tr>
+  const footer = `<table class="ft"><colgroup><col style="width:70mm"><col style="width:66mm"><col style="width:58mm"><col style="width:14mm"></colgroup><tbody><tr>
   <td><b class="ft-title">فروع رافال</b>صنعاء: شعوب – أمام مدرسة الخنساء<br>عدن: شارع عبد القوي</td>
   <td class="contact"><b class="ft-title">التواصل</b>موبايل / واتساب: <span class="ltr"><a href="https://wa.me/967779222268">779222268</a> – <a href="https://wa.me/967778222290">778222290</a></span><br>هاتف ثابت: <span class="ltr"><a href="tel:+9671222268">01-222268</a> – <a href="tel:+9671222290">01-222290</a></span></td>
   <td><b class="ft-title">الموقع والبريد</b><a class="ltr" href="https://rafalsolar.com">rafalsolar.com</a><br><a class="ltr" href="mailto:rafalyemen@gmail.com">rafalyemen@gmail.com</a></td>
