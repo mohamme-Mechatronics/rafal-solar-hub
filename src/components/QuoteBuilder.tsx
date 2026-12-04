@@ -622,7 +622,7 @@ export function QuoteBuilder({ pw, initialCustomerId }: { pw: string; initialCus
     setBusy(true); setMsg(null);
     try {
       const r = await save({ data: { pw, customer_id: custId, customer_name: cust.name || null, phone: cust.phone || null, city: cust.city || null, notes: notes || null, items: chosen } });
-      setNo(r.quote_no); setMsg(`تم الحفظ: ${r.quote_no}`); void refetchQ();
+      setNo(r.quote_no); setMsg(`تم الحفظ: ${r.quote_no}`); void refetchQ(); void refetchCu();
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   };
   // Only the recommended system → load it straight away (no independence step).

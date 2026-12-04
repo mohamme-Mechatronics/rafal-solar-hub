@@ -412,6 +412,20 @@ export const saveQuote = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/lib/db.server");
     const { pw: _pw, ...rest } = data;
     const total = rest.items.reduce((s, i) => s + i.price * i.qty, 0);
+    // Keep every quoted customer in the customer list (find by phone, else create).
+    const name = rest.customer_name?.trim() || null;
+    if (!rest.customer_id && (name || rest.phone?.trim())) {
+      const phone = rest.phone?.trim() || `q-${Date.now()}`;
+      const { data: ex } = await supabaseAdmin.from("customers").select("id").eq("phone", phone).maybeSingle();
+      if (ex) {
+        rest.customer_id = ex.id;
+        await supabaseAdmin.from("customers").update({ ...(name ? { name } : {}), ...(rest.city ? { city: rest.city } : {}) }).eq("id", ex.id);
+      } else {
+        const { data: c, error: ce } = await supabaseAdmin.from("customers").insert({ phone, name, city: rest.city, last_message: "عرض سعر" }).select("id").single();
+        if (ce) throw new Error(ce.message);
+        rest.customer_id = c.id;
+      }
+    }
     const { data: row, error } = await supabaseAdmin.from("quotes").insert({ ...rest, total }).select("id, quote_no").single();
     if (error) throw new Error(error.message);
     return row;
