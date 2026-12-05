@@ -445,11 +445,12 @@ export function QuoteBuilder({ pw, initialCustomerId }: { pw: string; initialCus
     catch (e) { setMsg((e as Error).message); }
   };
   const [cur, setCurS] = useState<Cur>("USD");
-  const [rates, setRates] = useState<Record<Cur, number>>({ USD: 1, SAR: 3.75, YER: 530 });
-  useEffect(() => { try { const r = JSON.parse(localStorage.getItem("rafal_rates") ?? "null"); if (r) setRates((p) => ({ ...p, ...r, USD: 1 })); const c = localStorage.getItem("rafal_cur") as Cur | null; if (c && CURS[c]) setCurS(c); } catch { /* ignore */ } }, []);
+  const [rates, setRates] = useState<Record<Cur, number>>({ USD: 1, SAR: 3.8, YER: 535 });
+  useEffect(() => { try { const r = JSON.parse(localStorage.getItem("rafal_rates_v2") ?? "null"); if (r) setRates((p) => ({ ...p, ...r, USD: 1 })); const c = localStorage.getItem("rafal_cur") as Cur | null; if (c && CURS[c]) setCurS(c); } catch { /* ignore */ } }, []);
   CUR = { c: cur, rate: rates[cur] || 1 };
   const setCur = (c: Cur) => { setCurS(c); localStorage.setItem("rafal_cur", c); };
-  const setRate = (c: Cur, v: number) => setRates((p) => { const n = { ...p, [c]: v }; localStorage.setItem("rafal_rates", JSON.stringify(n)); return n; });
+  const [rateTxt, setRateTxt] = useState<string | null>(null);
+  const setRate = (c: Cur, v: number) => setRates((p) => { const n = { ...p, [c]: v }; localStorage.setItem("rafal_rates_v2", JSON.stringify(n)); return n; });
   const [share, setShare] = useState(false);
   const [shareQ, setShareQ] = useState("");
 
@@ -660,7 +661,7 @@ export function QuoteBuilder({ pw, initialCustomerId }: { pw: string; initialCus
             {(Object.keys(CURS) as Cur[]).map((c) => (
               <button key={c} type="button" onClick={() => setCur(c)} className={`rounded-lg px-3 py-1.5 font-bold ${cur === c ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-muted/70"}`}>{CURS[c].label}</button>
             ))}
-            {cur !== "USD" && <label className="flex items-center gap-1"><span className="text-muted-foreground">سعر الدولار:</span><input value={rates[cur]} onChange={(e) => setRate(cur, Number(e.target.value.replace(/[^\d.]/g, "")) || 0)} inputMode="decimal" aria-label="سعر الصرف" className="w-16 rounded-lg border bg-card px-2 py-1 text-foreground" /></label>}
+            {cur !== "USD" && <label className="flex items-center gap-1"><span className="text-muted-foreground">سعر الدولار:</span><input value={rateTxt ?? String(rates[cur])} onChange={(e) => { const t = e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"); setRateTxt(t); setRate(cur, Number(t) || 0); }} onBlur={() => setRateTxt(null)} inputMode="decimal" aria-label="سعر الصرف" className="w-16 rounded-lg border bg-card px-2 py-1 text-foreground" /></label>}
           </div>
         </div>
         {invs && !tiers && (
